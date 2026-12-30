@@ -308,7 +308,7 @@
         <button class="btn-danger btn-sm admin-only" onclick="reinitialiserTout()">Réinitialiser les montants</button>
       </div>
 
-      <div class="toolbar admin-only-block">
+      <div class="toolbar" style="display:flex;">
         <input type="text" id="new-member-name" placeholder="Nom complet du nouveau membre">
         <button class="btn-primary" onclick="ajouterMembre()">+ Ajouter un membre</button>
       </div>
@@ -481,7 +481,6 @@
     }
 
     function ajouterMembre() {
-      if (!isAdmin) return;
       const input = document.getElementById("new-member-name");
       const nom = input.value.trim();
       if (!nom) return;
