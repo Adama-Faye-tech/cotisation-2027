@@ -379,11 +379,12 @@
     }
 
     function supprimerMembre(idx) {
-      if (confirm(`Supprimer le membre "${membres[idx].nom}" ?`)) {
-        membres.splice(idx, 1);
-        sauvegarderDonnees();
-        rendreTout();
-      }
+      if (!membres[idx]) return;
+      const nom = membres[idx].nom;
+      membres = membres.filter((_, i) => i !== idx);
+      sauvegarderDonnees();
+      rendreTout();
+      afficherToast('Membre supprimé : ' + nom);
     }
 
     function reinitialiserTout() {
@@ -552,7 +553,10 @@
       URL.revokeObjectURL(url);
     }
 
+    let toastTimer = null;
+    function afficherToast(texte) { const el = document.getElementById('toast-msg'); if (!el) return; el.textContent = texte; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2500); }
     rendreTout();
   </script>
+<div id="toast-msg" style="display:none;position:fixed;bottom:20px;right:20px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:0.88rem;font-weight:600;z-index:10000;box-shadow:0 10px 25px rgba(0,0,0,0.2);"></div>
 </body>
 </html>
