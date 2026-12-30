@@ -553,7 +553,1426 @@
       URL.revokeObjectURL(url);
     }
 
-    let toastTimer = null;
+    let toastTimer<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cotisations 2027 — Solidarité & Événements</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Barre de défilement soignée */
+    .custom-scroll::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Colonne membre fixe lors du défilement horizontal */
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background: #ffffff;
+    }
+
+    /* Boutons de cellules mensuelles */
+    .amount-cell {
+      transition: all 0.16s ease;
+    }
+    .amount-cell.paid {
+      background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+    .amount-cell.paid:hover {
+      background: linear-gradient(135deg, #a7f3d0 0%, #6ee7b7 100%);
+      box-shadow: 0 3px 10px -2px rgba(16, 185, 129, 0.28);
+    }
+    .amount-cell.empty {
+      background-color: #f8fafc;
+      color: #94a3b8;
+      border-color: #e2e8f0;
+    }
+    .amount-cell.empty:hover {
+      background-color: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    /* Suppression flèches input number */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    /* Animation toast */
+    @keyframes slideInToast {
+      from { transform: translateY(14px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-anim {
+      animation: slideInToast 0.2s ease-out forwards;
+    }
+
+    /* Navigation active */
+    .nav-item.active {
+      background-color: #ecfdf5;
+      color: #047857;
+      font-weight: 600;
+    }
+    .nav-item.active svg {
+      color: #059669;
+    }
+
+    /* Mode impression */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-full {
+        margin-left: 0 !important;
+        padding: 0 !important;
+      }
+      .amount-cell.paid {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+  <!-- ARRIÈRE-PLAN MENU MOBILE -->
+  <div id="mobileOverlay" class="no-print fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-30 hidden lg:hidden" onclick="toggleMobileMenu(false)"></div>
+
+  <div class="min-h-screen flex">
+    <!-- BARRE LATÉRALE (SIDEBAR) -->
+    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <!-- Marque & Logo -->
+      <div class="p-5 border-b border-slate-100 flex items-center gap-3">
+        <div class="relative w-12 h-12 rounded-2xl overflow-hidden border border-slate-200 bg-emerald-50 flex items-center justify-center shrink-0 shadow-sm">
+          <img
+            src="logo.png"
+            alt="Logo Cotisations 2027"
+            class="w-full h-full object-cover"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+          />
+          <span class="hidden text-emerald-700 font-extrabold text-sm">C27</span>
+        </div>
+        <div class="min-w-0">
+          <h1 id="sidebarTitle" class="text-sm font-extrabold text-slate-900 truncate">Cotisations 2027</h1>
+          <p class="text-[11px] text-emerald-600 font-semibold truncate">Solidarité & Événements</p>
+        </div>
+      </div>
+
+      <!-- Navigation principale -->
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto custom-scroll">
+        <button data-tab="dashboard" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
+          </svg>
+          Tableau de bord
+        </button>
+
+        <button data-tab="cotisations" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5"/>
+          </svg>
+          Cotisations 2027
+        </button>
+
+        <button data-tab="membres" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>
+          </svg>
+          Membres
+          <span id="navBadgeMembres" class="ml-auto px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">0</span>
+        </button>
+
+        <button data-tab="historique" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Historique
+          <span id="navBadgeHistory" class="ml-auto px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">0</span>
+        </button>
+
+        <button data-tab="parametres" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Export & Paramètres
+        </button>
+      </nav>
+
+      <!-- État de synchronisation -->
+      <div class="p-4 border-t border-slate-100">
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 flex items-center gap-2.5">
+          <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 animate-pulse"></span>
+          <div class="min-w-0">
+            <p id="syncLabel" class="text-xs font-semibold text-slate-700 truncate">Connexion en cours...</p>
+            <p id="syncSub" class="text-[10px] text-slate-500 truncate">Base temps réel partagée</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENU PRINCIPAL -->
+    <div class="flex-1 lg:ml-64 print-full flex flex-col min-w-0">
+      <!-- BARRE SUPÉRIEURE -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onclick="toggleMobileMenu(true)"
+            class="no-print lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+            aria-label="Ouvrir le menu"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <h2 id="pageHeading" class="text-lg sm:text-xl font-extrabold text-slate-900 truncate">Tableau de bord</h2>
+            <p id="pageSubheading" class="text-xs text-slate-500 truncate">Cotisations 2027 — Solidarité & Événements</p>
+          </div>
+        </div>
+
+        <div class="no-print flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onclick="exportCSV()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+            </svg>
+            <span class="hidden sm:inline">Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onclick="window.print()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659"/>
+            </svg>
+            <span class="hidden sm:inline">Imprimer</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ZONE DES ONGLETS -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+
+        <!-- ONGLET 1 : TABLEAU DE BORD -->
+        <section id="tab-dashboard" class="tab-panel space-y-6">
+          <!-- Cartes KPI -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total collecté 2027</p>
+              <p id="kpiTotal" class="mt-2 text-2xl font-extrabold text-emerald-600">0 FCFA</p>
+              <p class="mt-1 text-xs text-slate-400">Cumul général encaissé</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Membres</p>
+              <p id="kpiMembers" class="mt-2 text-2xl font-extrabold text-slate-900">0</p>
+              <p class="mt-1 text-xs text-slate-400">Participants actifs</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Versements</p>
+              <p id="kpiDeposits" class="mt-2 text-2xl font-extrabold text-slate-900">0</p>
+              <p class="mt-1 text-xs text-slate-400">Mois renseignés (&gt; 0)</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Moyenne / membre</p>
+              <p id="kpiAverage" class="mt-2 text-2xl font-extrabold text-slate-900">0 FCFA</p>
+              <p class="mt-1 text-xs text-slate-400">Répartition moyenne</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Meilleur contributeur</p>
+              <p id="kpiTopName" class="mt-2 text-lg font-extrabold text-slate-900 truncate">—</p>
+              <p id="kpiTopAmount" class="mt-1 text-xs font-semibold text-emerald-600">0 FCFA</p>
+            </div>
+          </div>
+
+          <!-- Graphiques -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm lg:col-span-2 flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Collecte mensuelle (Janvier – Décembre 2027)</h3>
+                  <p class="text-xs text-slate-500">Échelle : 0 à 1 000 000 FCFA (paliers de 200 000 F, auto-adaptative)</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">FCFA</span>
+              </div>
+              <div class="relative w-full h-72 flex-1">
+                <canvas id="monthlyChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Total par membre</h3>
+                  <p class="text-xs text-slate-500">Comparaison des versements</p>
+                </div>
+                <div class="no-print flex items-center bg-slate-100 rounded-xl p-0.5 text-[11px] font-semibold">
+                  <button id="btnChartBar" type="button" onclick="setMemberChartType('bar')" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer">Barres</button>
+                  <button id="btnChartDoughnut" type="button" onclick="setMemberChartType('doughnut')" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 cursor-pointer">Donut</button>
+                </div>
+              </div>
+              <div class="relative w-full h-72 flex-1">
+                <canvas id="memberChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dernières activités -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Activités récentes</h3>
+                <p class="text-xs text-slate-500">Dernières modifications enregistrées dans la base</p>
+              </div>
+              <button type="button" onclick="switchTab('historique')" class="no-print text-xs font-semibold text-emerald-600 hover:text-emerald-700 cursor-pointer">Voir tout l'historique →</button>
+            </div>
+            <div id="recentActivityList" class="divide-y divide-slate-100 text-sm">
+              <!-- Rempli dynamiquement -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ONGLET 2 : COTISATIONS 2027 -->
+        <section id="tab-cotisations" class="tab-panel hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Matrice des cotisations 2027</h3>
+                <p class="text-xs sm:text-sm text-slate-500">Cliquez sur une case pour saisir librement le montant en <span class="font-semibold text-emerald-700">FCFA</span>.</p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2.5">
+                <input
+                  id="searchMatrixInput"
+                  type="text"
+                  placeholder="Rechercher un membre..."
+                  oninput="renderAll()"
+                  class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400"
+                />
+                <button
+                  type="button"
+                  onclick="openAddMemberModal()"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer"
+                >
+                  + Ajouter un membre
+                </button>
+                <button
+                  type="button"
+                  onclick="requestResetAmounts()"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold transition cursor-pointer"
+                >
+                  Réinitialiser les montants
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-sm border-collapse min-w-[1120px]">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                    <th class="sticky-col bg-slate-50 text-left py-3.5 px-4 font-bold min-w-[190px]">Membre</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Jan</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Fév</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Mar</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Avr</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Mai</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Juin</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Juil</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Aoû</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Sep</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Oct</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Nov</th>
+                    <th class="py-3.5 px-1 text-center font-semibold">Déc</th>
+                    <th class="py-3.5 px-4 text-right font-bold min-w-[135px]">Total membre</th>
+                    <th class="no-print py-3.5 px-3 text-center font-semibold w-12"></th>
+                  </tr>
+                </thead>
+                <tbody id="matrixBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="matrixFoot" class="bg-slate-50 border-t border-slate-200 font-semibold text-xs"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ONGLET 3 : MEMBRES -->
+        <section id="tab-membres" class="tab-panel hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Gestion des membres</h3>
+              <p class="text-xs sm:text-sm text-slate-500">Ajoutez ou supprimez librement les participants du groupe.</p>
+            </div>
+            <div class="no-print flex flex-wrap gap-2">
+              <input
+                id="quickMemberName"
+                type="text"
+                placeholder="Nom complet du nouveau membre"
+                onkeydown="if(event.key==='Enter') addMemberFromInput('quickMemberName')"
+                class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 min-w-[230px]"
+              />
+              <button
+                type="button"
+                onclick="addMemberFromInput('quickMemberName')"
+                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer"
+              >
+                + Ajouter un membre
+              </button>
+            </div>
+          </div>
+
+          <div id="membersCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Rempli dynamiquement -->
+          </div>
+        </section>
+
+        <!-- ONGLET 4 : HISTORIQUE DES TRANSACTIONS -->
+        <section id="tab-historique" class="tab-panel hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Historique des transactions</h3>
+                <p class="text-xs sm:text-sm text-slate-500">Journal horodaté de chaque ajout, modification ou suppression.</p>
+              </div>
+              <input
+                id="searchHistoryInput"
+                type="text"
+                placeholder="Filtrer par membre ou action..."
+                oninput="renderHistory()"
+                class="no-print px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400"
+              />
+            </div>
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-sm border-collapse min-w-[720px]">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4 text-left font-semibold">Date & Heure</th>
+                    <th class="py-3 px-4 text-left font-semibold">Action</th>
+                    <th class="py-3 px-4 text-left font-semibold">Membre</th>
+                    <th class="py-3 px-4 text-left font-semibold">Mois</th>
+                    <th class="py-3 px-4 text-right font-semibold">Ancien</th>
+                    <th class="py-3 px-4 text-right font-semibold">Nouveau</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ONGLET 5 : EXPORT & PARAMÈTRES -->
+        <section id="tab-parametres" class="tab-panel hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Paramètres de l'événement -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Informations de l'événement</h3>
+                <p class="text-xs text-slate-500">Personnalisez l'intitulé affiché dans l'application.</p>
+              </div>
+              <form id="settingsForm" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Titre de l'événement</label>
+                  <input id="settingTitle" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Description</label>
+                  <textarea id="settingDesc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400"></textarea>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">
+                  Enregistrer les informations
+                </button>
+              </form>
+            </div>
+
+            <!-- Export & Maintenance -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Exports & Maintenance</h3>
+                <p class="text-xs text-slate-500">Téléchargez vos données ou réinitialisez les montants.</p>
+              </div>
+              <div class="space-y-3">
+                <button type="button" onclick="exportCSV()" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 transition cursor-pointer">
+                  <div class="text-left">
+                    <p class="text-sm font-semibold text-slate-800">Exporter le tableau CSV (Excel)</p>
+                    <p class="text-xs text-slate-500">Point-virgule & UTF-8 BOM pour les accents</p>
+                  </div>
+                  <span class="text-emerald-600 font-bold text-sm">↓ CSV</span>
+                </button>
+                <button type="button" onclick="window.print()" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition cursor-pointer">
+                  <div class="text-left">
+                    <p class="text-sm font-semibold text-slate-800">Imprimer le rapport</p>
+                    <p class="text-xs text-slate-500">Mise en page épurée pour PDF ou papier</p>
+                  </div>
+                  <span class="text-slate-700 font-bold text-sm">Imprimer</span>
+                </button>
+                <button type="button" onclick="requestResetAmounts()" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-100/70 transition cursor-pointer">
+                  <div class="text-left">
+                    <p class="text-sm font-semibold text-rose-700">Réinitialiser tous les montants</p>
+                    <p class="text-xs text-rose-500">Remet les cotisations 2027 à 0 FCFA</p>
+                  </div>
+                  <span class="text-rose-600 font-bold text-sm">0 FCFA</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODALE : SAISIR / MODIFIER UN MONTANT -->
+  <div id="editAmountModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Saisir une cotisation</h3>
+          <p id="editAmountSubtitle" class="text-xs text-slate-500 mt-0.5">Membre — Mois 2027</p>
+        </div>
+        <button type="button" onclick="closeModal('editAmountModal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">✕</button>
+      </div>
+      <form id="editAmountForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Montant cotisé (FCFA)</label>
+          <div class="relative">
+            <input
+              id="inputEditAmount"
+              type="number"
+              min="0"
+              step="100"
+              placeholder="Ex : 25000"
+              class="w-full px-4 py-3 pr-16 rounded-2xl border border-slate-200 text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
+            />
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">FCFA</span>
+          </div>
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            <button type="button" onclick="document.getElementById('inputEditAmount').value='5000'" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-xs font-medium text-slate-600 cursor-pointer">5 000</button>
+            <button type="button" onclick="document.getElementById('inputEditAmount').value='10000'" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-xs font-medium text-slate-600 cursor-pointer">10 000</button>
+            <button type="button" onclick="document.getElementById('inputEditAmount').value='20000'" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-xs font-medium text-slate-600 cursor-pointer">20 000</button>
+            <button type="button" onclick="document.getElementById('inputEditAmount').value='50000'" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-xs font-medium text-slate-600 cursor-pointer">50 000</button>
+            <button type="button" onclick="document.getElementById('inputEditAmount').value='100000'" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-xs font-medium text-slate-600 cursor-pointer">100 000</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="clearEditedAmount()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold cursor-pointer">Mettre à 0</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('editAmountModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Valider</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE : AJOUTER UN MEMBRE -->
+  <div id="addMemberModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Nouveau membre</h3>
+        <button type="button" onclick="closeModal('addMemberModal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">✕</button>
+      </div>
+      <form id="addMemberForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Nom complet</label>
+          <input id="modalMemberName" type="text" placeholder="Ex : Amadou Diallo" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('addMemberModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Ajouter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE : CONFIRMATION PERSONNALISÉE -->
+  <div id="confirmModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 font-bold">!</div>
+        <div>
+          <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirmation</h3>
+          <p id="confirmMessage" class="text-xs text-slate-500 mt-1">Voulez-vous vraiment continuer ?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('confirmModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">Annuler</button>
+        <button id="confirmActionBtn" type="button" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold cursor-pointer">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEUR TOAST -->
+  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <!-- LOGIQUE APPLICATIVE + FIREBASE FIRESTORE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc,
+      onSnapshot, collection, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+    const INITIAL_MEMBERS = [
+      'Signe Ngom',
+      'Thiecoumak',
+      'Moussa Ngom',
+      'Daouda Ngom',
+      'Daouda Faye'
+    ];
+    const AVATAR_COLORS = [
+      'bg-emerald-100 text-emerald-700',
+      'bg-sky-100 text-sky-700',
+      'bg-amber-100 text-amber-700',
+      'bg-slate-200 text-slate-700',
+      'bg-teal-100 text-teal-700',
+      'bg-rose-100 text-rose-700'
+    ];
+
+    // État en mémoire
+    let state = {
+      title: 'Cotisations 2027',
+      description: 'Solidarité & Événements — Suivi mensuel dynamique (Janvier – Décembre 2027)',
+      members: [],
+      history: []
+    };
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'cotisations-2027';
+    let usingCloud = false;
+
+    let monthlyChart = null;
+    let memberChart = null;
+    let memberChartType = 'bar';
+    let editingTarget = { memberId: null, monthIndex: null };
+    let pendingConfirm = null;
+
+    // Helpers
+    const formatFCFA = (n) => new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + ' FCFA';
+    const formatShortFCFA = (n) => (n > 0 ? new Intl.NumberFormat('fr-FR').format(Math.round(n)) + ' F' : '—');
+    const getInitials = (name) => name.trim().split(/\s+/).slice(0, 2).map(w => (w[0] || '').toUpperCase()).join('');
+
+    function setSyncStatus(mode, label, sub) {
+      const dot = document.getElementById('syncDot');
+      const l = document.getElementById('syncLabel');
+      const s = document.getElementById('syncSub');
+      l.textContent = label;
+      s.textContent = sub;
+      dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
+        mode === 'online' ? 'bg-emerald-500' : mode === 'error' ? 'bg-rose-500' : 'bg-amber-400 animate-pulse'
+      );
+    }
+
+    function showToast(message, type = 'success') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600';
+      el.className = `toast-anim px-4 py-2.5 rounded-2xl shadow-lg text-white text-xs sm:text-sm font-medium ${bg}`;
+      el.textContent = message;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 200);
+      }, 2400);
+    }
+
+    // Navigation & Modales
+    window.toggleMobileMenu = function(open) {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('mobileOverlay');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+      }
+    };
+
+    const TAB_META = {
+      dashboard: { title: 'Tableau de bord', sub: 'Vue synthétique et graphiques dynamiques 2027' },
+      cotisations: { title: 'Cotisations 2027', sub: 'Saisie libre des versements de janvier à décembre' },
+      membres: { title: 'Membres', sub: 'Gestion des participants au groupe' },
+      historique: { title: 'Historique', sub: 'Journal horodaté de toutes les transactions' },
+      parametres: { title: 'Export & Paramètres', sub: 'Configuration de l’événement et exports' }
+    };
+
+    window.switchTab = function(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tabId)?.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+
+      const meta = TAB_META[tabId] || TAB_META.dashboard;
+      document.getElementById('pageHeading').textContent = meta.title;
+      document.getElementById('pageSubheading').textContent = meta.sub;
+      window.toggleMobileMenu(false);
+
+      if (tabId === 'dashboard') {
+        setTimeout(() => renderCharts(), 50);
+      }
+    };
+
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => window.switchTab(btn.dataset.tab));
+    });
+
+    window.openModal = function(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    };
+
+    window.closeModal = function(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    };
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      pendingConfirm = onConfirm;
+      window.openModal('confirmModal');
+    }
+
+    document.getElementById('confirmActionBtn').addEventListener('click', () => {
+      window.closeModal('confirmModal');
+      if (typeof pendingConfirm === 'function') {
+        pendingConfirm();
+        pendingConfirm = null;
+      }
+    });
+
+    // Chemins Firestore stricts
+    const membersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'members');
+    const historyCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'history');
+    const metaDoc = () => doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general');
+
+    // Journalisation d'une action
+    async function logAction(type, memberName, monthLabel, oldAmount, newAmount) {
+      const entry = {
+        timestamp: Date.now(),
+        type,
+        memberName,
+        monthLabel,
+        oldAmount: Number(oldAmount) || 0,
+        newAmount: Number(newAmount) || 0
+      };
+      if (usingCloud && currentUser) {
+        try {
+          await addDoc(historyCol(), entry);
+        } catch (e) {
+          console.error('Erreur logAction:', e);
+        }
+      } else {
+        state.history.unshift({ id: 'h_' + Date.now(), ...entry });
+        renderHistory();
+        renderRecentActivity();
+      }
+    }
+
+    // Initialisation Firebase
+    async function initFirebase() {
+      try {
+        const config = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        if (!config) {
+          // Mode mémoire de secours si l'environnement ne fournit pas la config Firebase
+          seedLocalMemory();
+          setSyncStatus('online', 'Mode session active', 'Base en mémoire prête');
+          return;
+        }
+
+        const app = initializeApp(config);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) return;
+        usingCloud = true;
+
+        // Initialiser les membres si la base est vide
+        const snap = await getDocs(membersCol());
+        if (snap.empty) {
+          for (let i = 0; i < INITIAL_MEMBERS.length; i++) {
+            await addDoc(membersCol(), {
+              name: INITIAL_MEMBERS[i],
+              order: i,
+              payments: new Array(12).fill(0),
+              createdAt: Date.now()
+            });
+          }
+          await setDoc(metaDoc(), {
+            title: state.title,
+            description: state.description
+          }, { merge: true });
+        }
+
+        // Écoute temps réel des membres
+        onSnapshot(membersCol(), (snapshot) => {
+          const list = [];
+          snapshot.forEach(d => {
+            const data = d.data();
+            list.push({
+              id: d.id,
+              name: data.name || 'Sans nom',
+              order: Number(data.order ?? 999),
+              createdAt: Number(data.createdAt ?? 0),
+              payments: Array.from({ length: 12 }, (_, idx) => Number(data.payments?.[idx]) || 0)
+            });
+          });
+          list.sort((a, b) => a.order - b.order || a.createdAt - b.createdAt || a.name.localeCompare(b.name));
+          state.members = list;
+          renderAll();
+        }, (err) => {
+          console.error('Erreur snapshot membres:', err);
+          setSyncStatus('error', 'Erreur synchronisation', 'Vérifiez la connexion');
+        });
+
+        // Écoute temps réel de l'historique
+        onSnapshot(historyCol(), (snapshot) => {
+          const list = [];
+          snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+          list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          state.history = list;
+          document.getElementById('navBadgeHistory').textContent = String(list.length);
+          renderHistory();
+          renderRecentActivity();
+        }, (err) => {
+          console.error('Erreur snapshot historique:', err);
+        });
+
+        // Écoute temps réel des paramètres
+        onSnapshot(metaDoc(), (d) => {
+          if (d.exists()) {
+            const data = d.data();
+            state.title = data.title || 'Cotisations 2027';
+            state.description = data.description || '';
+            document.getElementById('sidebarTitle').textContent = state.title;
+            document.getElementById('settingTitle').value = state.title;
+            document.getElementById('settingDesc').value = state.description;
+          }
+        }, (err) => console.error('Erreur snapshot settings:', err));
+
+        setSyncStatus('online', 'Synchronisé en temps réel', 'Base de données connectée');
+      } catch (err) {
+        console.error('Erreur initFirebase:', err);
+        seedLocalMemory();
+        setSyncStatus('error', 'Mode local de secours', 'Synchro cloud indisponible');
+      }
+    }
+
+    function seedLocalMemory() {
+      state.members = INITIAL_MEMBERS.map((name, i) => ({
+        id: 'm_' + (i + 1),
+        name,
+        order: i,
+        payments: new Array(12).fill(0)
+      }));
+      document.getElementById('settingTitle').value = state.title;
+      document.getElementById('settingDesc').value = state.description;
+      renderAll();
+    }
+
+    // Actions CRUD
+    async function createMember(name) {
+      const clean = name.trim();
+      if (!clean) return;
+      if (usingCloud && currentUser) {
+        try {
+          await addDoc(membersCol(), {
+            name: clean,
+            order: state.members.length,
+            payments: new Array(12).fill(0),
+            createdAt: Date.now()
+          });
+          await logAction('Ajout membre', clean, '—', 0, 0);
+          showToast(`${clean} ajouté avec succès.`);
+        } catch (e) {
+          console.error(e);
+          showToast('Erreur lors de l’ajout.', 'error');
+        }
+      } else {
+        state.members.push({
+          id: 'm_' + Date.now(),
+          name: clean,
+          order: state.members.length,
+          payments: new Array(12).fill(0)
+        });
+        await logAction('Ajout membre', clean, '—', 0, 0);
+        renderAll();
+        showToast(`${clean} ajouté avec succès.`);
+      }
+    }
+
+    window.openAddMemberModal = function() {
+      document.getElementById('modalMemberName').value = '';
+      window.openModal('addMemberModal');
+      setTimeout(() => document.getElementById('modalMemberName').focus(), 50);
+    };
+
+    window.addMemberFromInput = function(inputId) {
+      const input = document.getElementById(inputId);
+      const val = input.value.trim();
+      if (!val) {
+        input.focus();
+        return;
+      }
+      input.value = '';
+      createMember(val);
+    };
+
+    document.getElementById('addMemberForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('modalMemberName').value.trim();
+      if (!val) return;
+      window.closeModal('addMemberModal');
+      createMember(val);
+    });
+
+    window.openEditAmount = function(memberId, monthIndex) {
+      const member = state.members.find(m => m.id === memberId);
+      if (!member) return;
+      editingTarget = { memberId, monthIndex };
+      document.getElementById('editAmountSubtitle').textContent = `${member.name} — ${MONTHS[monthIndex]} 2027`;
+      const input = document.getElementById('inputEditAmount');
+      input.value = member.payments[monthIndex] > 0 ? member.payments[monthIndex] : '';
+      window.openModal('editAmountModal');
+      setTimeout(() => input.focus(), 60);
+    };
+
+    window.clearEditedAmount = function() {
+      document.getElementById('inputEditAmount').value = '0';
+      document.getElementById('editAmountForm').requestSubmit();
+    };
+
+    document.getElementById('editAmountForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { memberId, monthIndex } = editingTarget;
+      const member = state.members.find(m => m.id === memberId);
+      if (!member || monthIndex === null) return;
+
+      const oldVal = Number(member.payments[monthIndex]) || 0;
+      const raw = parseFloat(document.getElementById('inputEditAmount').value);
+      const newVal = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+      const updated = [...member.payments];
+      updated[monthIndex] = newVal;
+
+      window.closeModal('editAmountModal');
+
+      if (usingCloud && currentUser) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', memberId), {
+            payments: updated
+          });
+          if (oldVal !== newVal) {
+            await logAction(
+              newVal > 0 ? 'Cotisation' : 'Remise à zéro',
+              member.name,
+              `${MONTHS[monthIndex]} 2027`,
+              oldVal,
+              newVal
+            );
+          }
+          showToast(`${member.name} (${MONTHS[monthIndex]}) : ${formatFCFA(newVal)}`);
+        } catch (err) {
+          console.error(err);
+          showToast('Erreur de sauvegarde.', 'error');
+        }
+      } else {
+        member.payments = updated;
+        if (oldVal !== newVal) {
+          await logAction(
+            newVal > 0 ? 'Cotisation' : 'Remise à zéro',
+            member.name,
+            `${MONTHS[monthIndex]} 2027`,
+            oldVal,
+            newVal
+          );
+        }
+        renderAll();
+        showToast(`${member.name} (${MONTHS[monthIndex]}) : ${formatFCFA(newVal)}`);
+      }
+    });
+
+    window.requestDeleteMember = function(memberId) {
+      const member = state.members.find(m => m.id === memberId);
+      if (!member) return;
+      openConfirm(
+        'Supprimer un membre',
+        `Voulez-vous vraiment retirer « ${member.name} » et tous ses versements ?`,
+        async () => {
+          if (usingCloud && currentUser) {
+            try {
+              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', memberId));
+              await logAction('Suppression membre', member.name, '—', member.payments.reduce((a, b) => a + b, 0), 0);
+              showToast(`${member.name} a été supprimé.`, 'info');
+            } catch (e) {
+              console.error(e);
+              showToast('Erreur lors de la suppression.', 'error');
+            }
+          } else {
+            const total = member.payments.reduce((a, b) => a + b, 0);
+            state.members = state.members.filter(m => m.id !== memberId);
+            await logAction('Suppression membre', member.name, '—', total, 0);
+            renderAll();
+            showToast(`${member.name} a été supprimé.`, 'info');
+          }
+        }
+      );
+    };
+
+    window.requestResetAmounts = function() {
+      openConfirm(
+        'Réinitialiser les montants',
+        'Remettre toutes les cotisations 2027 à 0 FCFA pour tous les membres ?',
+        async () => {
+          const zeros = new Array(12).fill(0);
+          if (usingCloud && currentUser) {
+            try {
+              for (const m of state.members) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', m.id), {
+                  payments: zeros
+                });
+              }
+              await logAction('Réinitialisation', 'Tous les membres', 'Année 2027', 0, 0);
+              showToast('Tous les montants ont été remis à 0.', 'info');
+            } catch (e) {
+              console.error(e);
+              showToast('Erreur lors de la réinitialisation.', 'error');
+            }
+          } else {
+            state.members.forEach(m => m.payments = [...zeros]);
+            await logAction('Réinitialisation', 'Tous les membres', 'Année 2027', 0, 0);
+            renderAll();
+            showToast('Tous les montants ont été remis à 0.', 'info');
+          }
+        }
+      );
+    };
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('settingTitle').value.trim() || 'Cotisations 2027';
+      const description = document.getElementById('settingDesc').value.trim();
+      state.title = title;
+      state.description = description;
+      document.getElementById('sidebarTitle').textContent = title;
+      if (usingCloud && currentUser) {
+        try {
+          await setDoc(metaDoc(), { title, description }, { merge: true });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      showToast('Paramètres enregistrés.');
+    });
+
+    // Rendus UI
+    function renderAll() {
+      const monthlyTotals = new Array(12).fill(0);
+      let grandTotal = 0;
+      let depositsCount = 0;
+      let topMember = { name: '—', total: 0 };
+
+      state.members.forEach(m => {
+        const mTotal = m.payments.reduce((acc, v, idx) => {
+          const val = Number(v) || 0;
+          if (val > 0) {
+            depositsCount++;
+            monthlyTotals[idx] += val;
+          }
+          return acc + val;
+        }, 0);
+        grandTotal += mTotal;
+        if (mTotal > topMember.total) topMember = { name: m.name, total: mTotal };
+      });
+
+      const count = state.members.length;
+      document.getElementById('navBadgeMembres').textContent = String(count);
+      document.getElementById('kpiTotal').textContent = formatFCFA(grandTotal);
+      document.getElementById('kpiMembers').textContent = String(count);
+      document.getElementById('kpiDeposits').textContent = String(depositsCount);
+      document.getElementById('kpiAverage').textContent = formatFCFA(count ? grandTotal / count : 0);
+      document.getElementById('kpiTopName').textContent = topMember.total > 0 ? topMember.name : '—';
+      document.getElementById('kpiTopAmount').textContent = topMember.total > 0 ? formatFCFA(topMember.total) : 'Aucun versement';
+
+      renderMatrix(monthlyTotals, grandTotal);
+      renderMembersGrid();
+      renderCharts(monthlyTotals);
+      renderHistory();
+      renderRecentActivity();
+    }
+
+    function renderMatrix(monthlyTotals, grandTotal) {
+      const tbody = document.getElementById('matrixBody');
+      const tfoot = document.getElementById('matrixFoot');
+      const query = (document.getElementById('searchMatrixInput')?.value || '').trim().toLowerCase();
+
+      const filtered = state.members.filter(m => m.name.toLowerCase().includes(query));
+      tbody.innerHTML = '';
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="15" class="py-10 text-center text-slate-400">Aucun membre trouvé.</td></tr>`;
+      } else {
+        filtered.forEach((m, idx) => {
+          const total = m.payments.reduce((a, b) => a + (Number(b) || 0), 0);
+          const color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-emerald-50/25 transition-colors';
+
+          let html = `
+            <td class="sticky-col py-3 px-4 border-r border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full ${color} font-bold text-[11px] flex items-center justify-center shrink-0">${getInitials(m.name)}</div>
+                <span class="font-semibold text-slate-800 truncate">${m.name}</span>
+              </div>
+            </td>
+          `;
+
+          m.payments.forEach((val, moIdx) => {
+            const num = Number(val) || 0;
+            html += `
+              <td class="py-2 px-1 text-center">
+                <button
+                  type="button"
+                  onclick="openEditAmount('${m.id}', ${moIdx})"
+                  class="amount-cell ${num > 0 ? 'paid' : 'empty'} w-full min-w-[66px] h-9 px-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  ${formatShortFCFA(num)}
+                </button>
+              </td>
+            `;
+          });
+
+          html += `
+            <td class="py-3 px-4 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatFCFA(total)}</td>
+            <td class="no-print py-3 px-3 text-center">
+              <button type="button" onclick="requestDeleteMember('${m.id}')" title="Supprimer" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                </svg>
+              </button>
+            </td>
+          `;
+          tr.innerHTML = html;
+          tbody.appendChild(tr);
+        });
+      }
+
+      let foot = `<tr><td class="sticky-col bg-slate-50 py-3 px-4 font-bold text-slate-800 border-r border-slate-100">Total / mois</td>`;
+      monthlyTotals.forEach(v => {
+        foot += `<td class="py-3 px-1 text-center text-[11px] ${v > 0 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${formatShortFCFA(v)}</td>`;
+      });
+      foot += `<td class="py-3 px-4 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatFCFA(grandTotal)}</td><td class="no-print"></td></tr>`;
+      tfoot.innerHTML = foot;
+    }
+
+    function renderMembersGrid() {
+      const grid = document.getElementById('membersCardsGrid');
+      grid.innerHTML = '';
+      state.members.forEach((m, idx) => {
+        const total = m.payments.reduce((a, b) => a + (Number(b) || 0), 0);
+        const monthsPaid = m.payments.filter(v => Number(v) > 0).length;
+        const color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between gap-4';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl ${color} font-bold text-sm flex items-center justify-center shrink-0">${getInitials(m.name)}</div>
+              <div class="min-w-0">
+                <h4 class="font-bold text-slate-900 truncate">${m.name}</h4>
+                <p class="text-xs text-slate-500">${monthsPaid} versement${monthsPaid > 1 ? 's' : ''} enregistré${monthsPaid > 1 ? 's' : ''}</p>
+              </div>
+            </div>
+            <button type="button" onclick="requestDeleteMember('${m.id}')" class="no-print text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg cursor-pointer">Suppr.</button>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+            <span class="text-xs text-slate-500">Total 2027</span>
+            <span class="text-base font-extrabold text-emerald-600">${formatFCFA(total)}</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    window.renderHistory = function() {
+      const tbody = document.getElementById('historyBody');
+      const query = (document.getElementById('searchHistoryInput')?.value || '').trim().toLowerCase();
+      const filtered = state.history.filter(h =>
+        (h.memberName || '').toLowerCase().includes(query) ||
+        (h.type || '').toLowerCase().includes(query) ||
+        (h.monthLabel || '').toLowerCase().includes(query)
+      );
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Aucune transaction enregistrée pour le moment.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(h => {
+        const dt = h.timestamp ? new Date(h.timestamp).toLocaleString('fr-FR') : '—';
+        const badgeColor = h.type.includes('Suppression') || h.type.includes('Réinitialisation') || h.type.includes('zéro')
+          ? 'bg-rose-50 text-rose-700'
+          : h.type.includes('Ajout')
+            ? 'bg-sky-50 text-sky-700'
+            : 'bg-emerald-50 text-emerald-700';
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${dt}</td>
+            <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${badgeColor}">${h.type}</span></td>
+            <td class="py-3 px-4 font-semibold text-slate-800">${h.memberName}</td>
+            <td class="py-3 px-4 text-slate-600">${h.monthLabel}</td>
+            <td class="py-3 px-4 text-right text-slate-400 whitespace-nowrap">${h.oldAmount > 0 ? formatFCFA(h.oldAmount) : '—'}</td>
+            <td class="py-3 px-4 text-right font-bold text-slate-900 whitespace-nowrap">${h.newAmount > 0 ? formatFCFA(h.newAmount) : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    function renderRecentActivity() {
+      const box = document.getElementById('recentActivityList');
+      const items = state.history.slice(0, 5);
+      if (!items.length) {
+        box.innerHTML = `<p class="py-4 text-xs text-slate-400">Les dernières cotisations et modifications s'afficheront ici automatiquement.</p>`;
+        return;
+      }
+      box.innerHTML = items.map(h => {
+        const dt = h.timestamp ? new Date(h.timestamp).toLocaleString('fr-FR') : '';
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm text-slate-800 truncate"><span class="font-semibold">${h.memberName}</span> • ${h.type} ${h.monthLabel !== '—' ? `(${h.monthLabel})` : ''}</p>
+              <p class="text-[11px] text-slate-400">${dt}</p>
+            </div>
+            <span class="text-xs font-bold text-emerald-600 shrink-0">${h.newAmount > 0 ? formatFCFA(h.newAmount) : '—'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Graphiques Chart.js (échelle 0 -> 1 000 000 FCFA, paliers de 200 000 FCFA)
+    window.setMemberChartType = function(type) {
+      memberChartType = type;
+      document.getElementById('btnChartBar').className = type === 'bar'
+        ? 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 cursor-pointer';
+      document.getElementById('btnChartDoughnut').className = type === 'doughnut'
+        ? 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 cursor-pointer';
+      renderCharts();
+    };
+
+    function renderCharts(precomputedMonthly) {
+      const monthlyTotals = precomputedMonthly || new Array(12).fill(0);
+      if (!precomputedMonthly) {
+        state.members.forEach(m => m.payments.forEach((v, i) => monthlyTotals[i] += Number(v) || 0));
+      }
+      const memberLabels = state.members.map(m => m.name);
+      const memberTotals = state.members.map(m => m.payments.reduce((a, b) => a + (Number(b) || 0), 0));
+
+      const maxMonthly = Math.max(...monthlyTotals, 0);
+      const monthlyAxisMax = maxMonthly > 1000000 ? undefined : 1000000;
+
+      const maxMember = Math.max(...memberTotals, 0);
+      const memberAxisMax = maxMember > 1000000 ? undefined : 1000000;
+
+      const ctxM = document.getElementById('monthlyChart').getContext('2d');
+      const ctxMem = document.getElementById('memberChart').getContext('2d');
+
+      if (monthlyChart) monthlyChart.destroy();
+      if (memberChart) memberChart.destroy();
+
+      monthlyChart = new Chart(ctxM, {
+        type: 'bar',
+        data: {
+          labels: MONTHS,
+          datasets: [{
+            label: 'Collecte mensuelle (FCFA)',
+            data: monthlyTotals,
+            backgroundColor: monthlyTotals.map(v => v > 0 ? 'rgba(16, 185, 129, 0.88)' : 'rgba(203, 213, 225, 0.45)'),
+            hoverBackgroundColor: '#059669',
+            borderRadius: 8,
+            borderSkipped: false,
+            maxBarThickness: 36
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => formatFCFA(ctx.parsed.y) } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 11, weight: '600' } } },
+            y: {
+              beginAtZero: true,
+              max: monthlyAxisMax,
+              grid: { color: 'rgba(226, 232, 240, 0.7)' },
+              ticks: {
+                stepSize: monthlyAxisMax === 1000000 ? 200000 : undefined,
+                color: '#64748b',
+                font: { size: 11 },
+                callback: (v) => new Intl.NumberFormat('fr-FR').format(v) + ' F'
+              }
+            }
+          }
+        }
+      });
+
+      const palette = ['#10b981', '#0ea5e9', '#f59e0b', '#334155', '#14b8a6', '#8b5cf6', '#ec4899'];
+
+      if (memberChartType === 'doughnut') {
+        memberChart = new Chart(ctxMem, {
+          type: 'doughnut',
+          data: {
+            labels: memberLabels,
+            datasets: [{ data: memberTotals, backgroundColor: palette, borderColor: '#fff', borderWidth: 2 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, color: '#334155' } },
+              tooltip: { callbacks: { label: (ctx) => `${ctx.label} : ${formatFCFA(ctx.parsed)}` } }
+            }
+          }
+        });
+      } else {
+        memberChart = new Chart(ctxMem, {
+          type: 'bar',
+          data: {
+            labels: memberLabels,
+            datasets: [{
+              label: 'Total cotisé',
+              data: memberTotals,
+              backgroundColor: palette,
+              borderRadius: 8,
+              borderSkipped: false,
+              maxBarThickness: 28
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: (ctx) => formatFCFA(ctx.parsed.x) } }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                max: memberAxisMax,
+                grid: { color: 'rgba(226, 232, 240, 0.7)' },
+                ticks: {
+                  stepSize: memberAxisMax === 1000000 ? 200000 : undefined,
+                  color: '#64748b',
+                  font: { size: 11 },
+                  callback: (v) => v >= 1000000 ? '1M' : (v > 0 ? (v / 1000) + 'k' : '0')
+                }
+              },
+              y: { grid: { display: false }, ticks: { color: '#334155', font: { size: 11, weight: '600' } } }
+            }
+          }
+        });
+      }
+    }
+
+    // Export CSV (point-virgule + UTF-8 BOM pour Excel)
+    window.exportCSV = function() {
+      const headers = ['Membre', ...MONTHS.map(m => `${m} 2027 (FCFA)`), 'Total Membre (FCFA)'];
+      const rows = state.members.map(m => {
+        const total = m.payments.reduce((a, b) => a + (Number(b) || 0), 0);
+        return [`"${m.name.replace(/"/g, '""')}"`, ...m.payments.map(v => Number(v) || 0), total].join(';');
+      });
+      const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cotisations_2027.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Export CSV téléchargé.');
+    };
+
+    // Lancement
+    initFirebase();
+  </script>
+</body>
+</html> = null;
     function afficherToast(texte) { const el = document.getElementById('toast-msg'); if (!el) return; el.textContent = texte; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2500); }
     rendreTout();
   </script>
