@@ -608,9 +608,19 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc,
+      getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
       onSnapshot, collection, getDocs
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCgfd_XrIvc-jF2Poqs3B-c76ajGwylQWI",
+      authDomain: "cotisations-2027.firebaseapp.com",
+      projectId: "cotisations-2027",
+      storageBucket: "cotisations-2027.firebasestorage.app",
+      messagingSenderId: "17825826415",
+      appId: "1:17825826415:web:fc3eb09e3222423e47ef9a",
+      measurementId: "G-J4HL2ZZF2S"
+    };
 
     const MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
     const INITIAL_MEMBERS = [
@@ -780,7 +790,10 @@
     // Initialisation Firebase
     async function initFirebase() {
       try {
-        const config = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const config = typeof __firebase_config !== 'undefined'
+          ? JSON.parse(__firebase_config)
+          : DEFAULT_FIREBASE_CONFIG;
+
         if (!config) {
           // Mode mémoire de secours si l'environnement ne fournit pas la config Firebase
           seedLocalMemory();
@@ -792,19 +805,20 @@
         auth = getAuth(app);
         db = getFirestore(app);
 
+        let cred;
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
+          cred = await signInWithCustomToken(auth, __initial_auth_token);
         } else {
-          await signInAnonymously(auth);
+          cred = await signInAnonymously(auth);
         }
 
-        currentUser = auth.currentUser;
+        currentUser = cred?.user || auth.currentUser;
         if (!currentUser) return;
         usingCloud = true;
 
-        // Initialiser les membres si la base est vide
-        const snap = await getDocs(membersCol());
-        if (snap.empty) {
+        // Initialiser les membres uniquement lors du premier lancement
+        const [snap, metaSnap] = await Promise.all([getDocs(membersCol()), getDoc(metaDoc())]);
+        if (snap.empty && !metaSnap.exists()) {
           for (let i = 0; i < INITIAL_MEMBERS.length; i++) {
             await addDoc(membersCol(), {
               name: INITIAL_MEMBERS[i],
