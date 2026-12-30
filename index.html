@@ -15,7 +15,6 @@
       --border: #e2e8f0;
       --primary: #15803d;
       --primary-hover: #166534;
-      --accent: #eab308;
       --danger: #dc2626;
       --radius: 14px;
       --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
@@ -33,7 +32,6 @@
 
     .container { max-width: 1320px; margin: 0 auto; }
 
-    /* En-tête */
     header {
       background: var(--card);
       border-radius: var(--radius);
@@ -60,7 +58,6 @@
 
     .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-    /* Boutons */
     button {
       cursor: pointer;
       border: none;
@@ -72,33 +69,12 @@
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-dark { background: #0f172a; color: #fff; }
-    .btn-dark:hover { background: #1e293b; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
     .btn-outline:hover { background: #f8fafc; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-danger:hover { background: #b91c1c; }
     .btn-sm { padding: 4px 8px; font-size: 0.78rem; }
 
-    .admin-badge {
-      display: none;
-      background: #dcfce7;
-      color: #166534;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
-    .readonly-badge {
-      background: #e2e8f0;
-      color: #334155;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-    }
-
-    /* Cartes KPI */
     .kpis {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -115,7 +91,6 @@
     .kpi .value { font-size: 1.55rem; font-weight: 800; color: var(--text); margin-top: 6px; }
     .kpi .value.green { color: var(--primary); }
 
-    /* Graphiques */
     .charts-grid {
       display: grid;
       grid-template-columns: 1.35fr 1fr;
@@ -142,7 +117,6 @@
     .card-header h2 { font-size: 1.08rem; }
     .chart-box { position: relative; height: 320px; width: 100%; }
 
-    /* Barre d'ajout membre */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -151,14 +125,13 @@
       margin-bottom: 14px;
     }
     .toolbar input[type="text"] {
-      padding: 8px 12px;
-      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.9rem;
-      min-width: 220px;
+      font-size: 0.92rem;
+      min-width: 240px;
     }
 
-    /* Tableau */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 1050px; }
     th, td {
@@ -186,13 +159,12 @@
       font-size: 0.82rem;
       font-weight: 600;
       border: 1px solid transparent;
+      cursor: pointer;
     }
     .cell-empty { background: #f8fafc; color: #94a3b8; }
     .cell-paid { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
-    body.is-admin .cell-btn { cursor: pointer; }
-    body.is-admin .cell-btn:hover { border-color: var(--primary); background: #ecfdf5; }
+    .cell-btn:hover { border-color: var(--primary); background: #ecfdf5; }
 
-    /* Modales */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -223,23 +195,16 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-    .err-msg { color: var(--danger); font-size: 0.83rem; margin-top: 6px; display: none; }
-
-    .admin-only { display: none; }
-    body.is-admin .admin-only { display: inline-flex; align-items: center; gap: 6px; }
-    body.is-admin .admin-only-block { display: flex; }
-    .admin-only-block { display: none; }
 
     @media print {
       body { background: #fff; padding: 0; }
-      .header-actions, .toolbar, .admin-only, .admin-only-block { display: none !important; }
+      .header-actions, .toolbar, .col-action { display: none !important; }
       .card, .kpi, header { box-shadow: none; border: 1px solid #e2e8f0; }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- EN-TÊTE -->
     <header>
       <div class="brand">
         <img src="logo.png" alt="Logo Cotisations 2027" onerror="this.style.display='none'">
@@ -249,16 +214,11 @@
         </div>
       </div>
       <div class="header-actions">
-        <span id="readonly-badge" class="readonly-badge">Lecture seule</span>
-        <span id="admin-badge" class="admin-badge">Mode Admin actif</span>
         <button class="btn-outline" onclick="exporterCSV()">Exporter CSV</button>
         <button class="btn-outline" onclick="window.print()">Imprimer</button>
-        <button id="btn-login" class="btn-dark" onclick="ouvrirModalLogin()">Connexion Admin</button>
-        <button id="btn-logout" class="btn-danger" style="display:none;" onclick="deconnecterAdmin()">Déconnexion</button>
       </div>
     </header>
 
-    <!-- INDICATEURS -->
     <section class="kpis">
       <div class="kpi">
         <div class="label">Total Collecté 2027</div>
@@ -278,7 +238,6 @@
       </div>
     </section>
 
-    <!-- GRAPHIQUES -->
     <section class="charts-grid">
       <div class="card">
         <div class="card-header">
@@ -301,16 +260,15 @@
       </div>
     </section>
 
-    <!-- TABLEAU DES COTISATIONS -->
     <section class="card">
       <div class="card-header">
         <h2>Tableau des Cotisations 2027</h2>
-        <button class="btn-danger btn-sm admin-only" onclick="reinitialiserTout()">Réinitialiser les montants</button>
+        <button class="btn-danger btn-sm" onclick="reinitialiserTout()">Réinitialiser les montants</button>
       </div>
 
-      <div class="toolbar" style="display:flex;">
-        <input type="text" id="new-member-name" placeholder="Nom complet du nouveau membre">
-        <button class="btn-primary" onclick="ajouterMembre()">+ Ajouter un membre</button>
+      <div class="toolbar">
+        <input type="text" id="new-member-name" placeholder="Nom complet du nouveau membre" onkeydown="if(event.key==='Enter') ajouterMembre()">
+        <button type="button" class="btn-primary" onclick="ajouterMembre()">+ Ajouter un membre</button>
       </div>
 
       <div class="table-wrap">
@@ -322,7 +280,7 @@
               <th>Mai</th><th>Juin</th><th>Juil</th><th>Août</th>
               <th>Sep</th><th>Oct</th><th>Nov</th><th>Déc</th>
               <th>Total</th>
-              <th class="admin-only">Action</th>
+              <th class="col-action">Action</th>
             </tr>
           </thead>
           <tbody id="tbody-cotisations"></tbody>
@@ -332,27 +290,6 @@
         </table>
       </div>
     </section>
-  </div>
-
-  <!-- MODALE CONNEXION ADMIN -->
-  <div id="modal-login" class="modal-backdrop">
-    <div class="modal">
-      <h3>Connexion Administrateur</h3>
-      <p class="sub">Seul l'administrateur peut ajouter, modifier ou supprimer des cotisations et des membres.</p>
-      <div class="form-group">
-        <label for="login-email">Email</label>
-        <input type="email" id="login-email" placeholder="adama@cotisations2027.com">
-      </div>
-      <div class="form-group">
-        <label for="login-pass">Mot de passe</label>
-        <input type="password" id="login-pass" placeholder="Mot de passe" onkeydown="if(event.key==='Enter') validerLogin()">
-      </div>
-      <p id="login-err" class="err-msg">Email ou mot de passe incorrect.</p>
-      <div class="modal-actions">
-        <button class="btn-outline" onclick="fermerModal('modal-login')">Annuler</button>
-        <button class="btn-primary" onclick="validerLogin()">Se connecter</button>
-      </div>
-    </div>
   </div>
 
   <!-- MODALE SAISIE MONTANT -->
@@ -372,10 +309,6 @@
   </div>
 
   <script>
-    // --- CONFIGURATION ADMIN ---
-    const ADMIN_EMAIL = "adama@cotisations2027.com";
-    // Empreinte SHA-256 de "Adama2003@@"
-    const ADMIN_PASS_HASH = "9b9e0abc33d317a0348372e3914b6254408fa1e1b627941dd298c3da92abe609";
     const STORAGE_KEY = "cotisations_2027_data_v2";
     const MOIS = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 
@@ -388,13 +321,11 @@
     ];
 
     let membres = chargerDonnees();
-    let isAdmin = sessionStorage.getItem("cotisation_admin") === "true";
     let typeGraphMembre = "bar";
     let chartMensuel = null;
     let chartMembre = null;
     let edition = { membreIndex: null, moisIndex: null };
 
-    // --- UTILITAIRES ---
     function formaterFCFA(val) {
       return new Intl.NumberFormat("fr-FR").format(Math.round(val)) + " FCFA";
     }
@@ -411,56 +342,11 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(membres));
     }
 
-    async function sha256(texte) {
-      const data = new TextEncoder().encode(texte);
-      const buf = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    // --- AUTHENTIFICATION ADMIN ---
-    function ouvrirModalLogin() {
-      document.getElementById("login-err").style.display = "none";
-      document.getElementById("login-pass").value = "";
-      document.getElementById("modal-login").style.display = "flex";
-    }
-
     function fermerModal(id) {
       document.getElementById(id).style.display = "none";
     }
 
-    async function validerLogin() {
-      const email = document.getElementById("login-email").value.trim().toLowerCase();
-      const pass = document.getElementById("login-pass").value;
-      const hash = await sha256(pass);
-
-      if (email === ADMIN_EMAIL.toLowerCase() && hash === ADMIN_PASS_HASH) {
-        isAdmin = true;
-        sessionStorage.setItem("cotisation_admin", "true");
-        fermerModal("modal-login");
-        appliquerModeAdmin();
-      } else {
-        document.getElementById("login-err").style.display = "block";
-      }
-    }
-
-    function deconnecterAdmin() {
-      isAdmin = false;
-      sessionStorage.removeItem("cotisation_admin");
-      appliquerModeAdmin();
-    }
-
-    function appliquerModeAdmin() {
-      document.body.classList.toggle("is-admin", isAdmin);
-      document.getElementById("admin-badge").style.display = isAdmin ? "inline-block" : "none";
-      document.getElementById("readonly-badge").style.display = isAdmin ? "none" : "inline-block";
-      document.getElementById("btn-login").style.display = isAdmin ? "none" : "inline-block";
-      document.getElementById("btn-logout").style.display = isAdmin ? "inline-block" : "none";
-      rendreTout();
-    }
-
-    // --- ACTIONS ADMIN ---
     function ouvrirSaisieMontant(mIdx, moIdx) {
-      if (!isAdmin) return;
       edition = { membreIndex: mIdx, moisIndex: moIdx };
       const membre = membres[mIdx];
       document.getElementById("modal-montant-titre").textContent = membre.nom;
@@ -472,7 +358,6 @@
     }
 
     function enregistrerMontant() {
-      if (!isAdmin) return;
       const val = parseFloat(document.getElementById("input-montant").value) || 0;
       membres[edition.membreIndex].mois[edition.moisIndex] = Math.max(0, val);
       sauvegarderDonnees();
@@ -483,7 +368,10 @@
     function ajouterMembre() {
       const input = document.getElementById("new-member-name");
       const nom = input.value.trim();
-      if (!nom) return;
+      if (!nom) {
+        input.focus();
+        return;
+      }
       membres.push({ nom, mois: Array(12).fill(0) });
       input.value = "";
       sauvegarderDonnees();
@@ -491,7 +379,6 @@
     }
 
     function supprimerMembre(idx) {
-      if (!isAdmin) return;
       if (confirm(`Supprimer le membre "${membres[idx].nom}" ?`)) {
         membres.splice(idx, 1);
         sauvegarderDonnees();
@@ -500,7 +387,6 @@
     }
 
     function reinitialiserTout() {
-      if (!isAdmin) return;
       if (confirm("Remettre tous les montants de 2027 à 0 FCFA ?")) {
         membres.forEach(m => m.mois = Array(12).fill(0));
         sauvegarderDonnees();
@@ -508,7 +394,6 @@
       }
     }
 
-    // --- RENDU TABLEAU, KPI & GRAPHIQUES ---
     function rendreTout() {
       const tbody = document.getElementById("tbody-cotisations");
       const tfoot = document.getElementById("tfoot-totaux");
@@ -537,7 +422,7 @@
           const span = document.createElement("span");
           span.className = "cell-btn " + (montant > 0 ? "cell-paid" : "cell-empty");
           span.textContent = montant > 0 ? new Intl.NumberFormat("fr-FR").format(montant) : "—";
-          if (isAdmin) span.onclick = () => ouvrirSaisieMontant(mIdx, moIdx);
+          span.onclick = () => ouvrirSaisieMontant(mIdx, moIdx);
           td.appendChild(span);
           tr.appendChild(td);
         });
@@ -550,30 +435,24 @@
         tdTotal.textContent = formaterFCFA(totalMembre);
         tr.appendChild(tdTotal);
 
-        if (isAdmin) {
-          const tdAct = document.createElement("td");
-          tdAct.className = "admin-only";
-          tdAct.style.display = "table-cell";
-          const btnDel = document.createElement("button");
-          btnDel.className = "btn-danger btn-sm";
-          btnDel.textContent = "Suppr.";
-          btnDel.onclick = () => supprimerMembre(mIdx);
-          tdAct.appendChild(btnDel);
-          tr.appendChild(tdAct);
-        }
+        const tdAct = document.createElement("td");
+        tdAct.className = "col-action";
+        const btnDel = document.createElement("button");
+        btnDel.className = "btn-danger btn-sm";
+        btnDel.textContent = "Suppr.";
+        btnDel.onclick = () => supprimerMembre(mIdx);
+        tdAct.appendChild(btnDel);
+        tr.appendChild(tdAct);
 
         tbody.appendChild(tr);
       });
 
-      // Pied de tableau
       tfoot.innerHTML = `<td class="col-membre">Total / mois</td>`;
       totauxMensuels.forEach(t => {
         tfoot.innerHTML += `<td>${t > 0 ? new Intl.NumberFormat("fr-FR").format(t) : "0"}</td>`;
       });
-      tfoot.innerHTML += `<td class="total-col">${formaterFCFA(totalGlobal)}</td>`;
-      if (isAdmin) tfoot.innerHTML += `<td></td>`;
+      tfoot.innerHTML += `<td class="total-col">${formaterFCFA(totalGlobal)}</td><td class="col-action"></td>`;
 
-      // KPIs
       document.getElementById("kpi-total").textContent = formaterFCFA(totalGlobal);
       document.getElementById("kpi-membres").textContent = membres.length;
       document.getElementById("kpi-versements").textContent = nbVersements;
@@ -592,7 +471,6 @@
       const maxMensuel = Math.max(1000000, ...totauxMensuels);
       const maxMembre = Math.max(1000000, ...totauxMembres);
 
-      // Graphique Mensuel
       if (chartMensuel) chartMensuel.destroy();
       chartMensuel = new Chart(document.getElementById("chartMensuel"), {
         type: "bar",
@@ -625,7 +503,6 @@
         }
       });
 
-      // Graphique par Membre
       const couleurs = ["#15803d", "#eab308", "#0284c7", "#7c3aed", "#ea580c", "#0f766e", "#be123c"];
       if (chartMembre) chartMembre.destroy();
       chartMembre = new Chart(document.getElementById("chartMembre"), {
@@ -675,7 +552,7 @@
       URL.revokeObjectURL(url);
     }
 
-    appliquerModeAdmin();
+    rendreTout();
   </script>
 </body>
 </html>
