@@ -603,33 +603,14 @@
   <!-- CONTENEUR TOAST -->
   <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
 
-  <!-- LOGIQUE APPLICATIVE + FIREBASE FIRESTORE -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
-      onSnapshot, collection, getDocs
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyCgfd_XrIvc-jF2Poqs3B-c76ajGwylQWI",
-      authDomain: "cotisations-2027.firebaseapp.com",
-      projectId: "cotisations-2027",
-      storageBucket: "cotisations-2027.firebasestorage.app",
-      messagingSenderId: "17825826415",
-      appId: "1:17825826415:web:fc3eb09e3222423e47ef9a",
-      measurementId: "G-J4HL2ZZF2S"
-    };
+  <!-- LOGIQUE APPLICATIVE + GOOGLE SHEETS (APPS SCRIPT) -->
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyKWLib2qJKEhUTTLTdkps-vuLxNP3xqU2_hZ6ziGvtlR4KTpykzJhL-XXpvQogwBHpng/exec';
+    const CACHE_KEY = 'cotisation_2027_cache_v1';
+    const HISTORY_KEY = 'cotisation_2027_history_v1';
+    const SETTINGS_KEY = 'cotisation_2027_settings_v1';
 
     const MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
-    const INITIAL_MEMBERS = [
-      'Signe Ngom',
-      'Thiecoumak',
-      'Moussa Ngom',
-      'Daouda Ngom',
-      'Daouda Faye'
-    ];
     const AVATAR_COLORS = [
       'bg-emerald-100 text-emerald-700',
       'bg-sky-100 text-sky-700',
@@ -646,12 +627,6 @@
       members: [],
       history: []
     };
-
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let appId = typeof __app_id !== 'undefined' ? __app_id : 'cotisations-2027';
-    let usingCloud = false;
 
     let monthlyChart = null;
     let memberChart = null;
@@ -759,14 +734,35 @@
       }
     });
 
-    // Chemins Firestore stricts
-    const membersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'members');
-    const historyCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'history');
-    const metaDoc = () => doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general');
+    // Sauvegarde locale de l'historique et des paramètres
+    function loadLocalMeta() {
+      try {
+        const savedSettings = localStorage.getItem(SETTINGS_KEY);
+        if (savedSettings) {
+          const parsed = JSON.parse(savedSettings);
+          state.title = parsed.title || state.title;
+          state.description = parsed.description ?? state.description;
+        }
+      } catch (e) {}
+
+      try {
+        const savedHistory = localStorage.getItem(HISTORY_KEY);
+        if (savedHistory) {
+          const parsed = JSON.parse(savedHistory);
+          if (Array.isArray(parsed)) state.history = parsed;
+        }
+      } catch (e) {}
+
+      document.getElementById('sidebarTitle').textContent = state.title;
+      document.getElementById('settingTitle').value = state.title;
+      document.getElementById('settingDesc').value = state.description;
+      document.getElementById('navBadgeHistory').textContent = String(state.history.length);
+    }
 
     // Journalisation d'une action
     async function logAction(type, memberName, monthLabel, oldAmount, newAmount) {
       const entry = {
+        id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         timestamp: Date.now(),
         type,
         memberName,
@@ -774,159 +770,103 @@
         oldAmount: Number(oldAmount) || 0,
         newAmount: Number(newAmount) || 0
       };
-      if (usingCloud && currentUser) {
-        try {
-          await addDoc(historyCol(), entry);
-        } catch (e) {
-          console.error('Erreur logAction:', e);
-        }
-      } else {
-        state.history.unshift({ id: 'h_' + Date.now(), ...entry });
-        renderHistory();
-        renderRecentActivity();
-      }
-    }
-
-    // Initialisation Firebase
-    async function initFirebase() {
+      state.history.unshift(entry);
+      if (state.history.length > 300) state.history.length = 300;
       try {
-        const config = typeof __firebase_config !== 'undefined'
-          ? JSON.parse(__firebase_config)
-          : DEFAULT_FIREBASE_CONFIG;
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
+      } catch (e) {}
+      document.getElementById('navBadgeHistory').textContent = String(state.history.length);
+      renderHistory();
+      renderRecentActivity();
+    }
 
-        if (!config) {
-          // Mode mémoire de secours si l'environnement ne fournit pas la config Firebase
-          seedLocalMemory();
-          setSyncStatus('online', 'Mode session active', 'Base en mémoire prête');
-          return;
-        }
+    // Mapper les données Google Sheets vers l'état UI
+    function afficherDonnees(membres = [], cotisations = []) {
+      const list = (Array.isArray(membres) ? membres : []).map((m, idx) => {
+        const id = String(m.id);
+        const payments = new Array(12).fill(0);
+        (Array.isArray(cotisations) ? cotisations : []).forEach(c => {
+          const cMembreId = String(c.membre_id ?? c.membreId ?? '');
+          const cAnnee = Number(c.annee ?? 2027);
+          const cMois = Number(c.mois);
+          if (cMembreId === id && cAnnee === 2027 && cMois >= 1 && cMois <= 12) {
+            payments[cMois - 1] = Number(c.montant) || 0;
+          }
+        });
+        return {
+          id,
+          name: m.nom || m.name || 'Sans nom',
+          order: idx,
+          createdAt: m.date_creation ? Date.parse(m.date_creation) || 0 : 0,
+          payments
+        };
+      });
+      state.members = list;
+      renderAll();
+    }
 
-        const app = initializeApp(config);
-        auth = getAuth(app);
-        db = getFirestore(app);
+    // Charger depuis le cache local puis synchroniser avec Google Sheets
+    async function chargerDonnees() {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        try {
+          const localData = JSON.parse(cached);
+          afficherDonnees(localData.membres, localData.cotisations);
+        } catch (e) {}
+      }
 
-        let cred;
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          cred = await signInWithCustomToken(auth, __initial_auth_token);
+      setSyncStatus('loading', 'Synchronisation...', 'Connexion à Google Sheets');
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        if (data.ok) {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({
+            membres: data.membres,
+            cotisations: data.cotisations
+          }));
+          afficherDonnees(data.membres, data.cotisations);
+          setSyncStatus('online', 'Synchronisé (Google Sheets)', 'Base partagée connectée');
         } else {
-          cred = await signInAnonymously(auth);
+          setSyncStatus('error', 'Erreur API', data.error || 'Réponse invalide');
         }
-
-        currentUser = cred?.user || auth.currentUser;
-        if (!currentUser) return;
-        usingCloud = true;
-
-        // Initialiser les membres uniquement lors du premier lancement
-        const [snap, metaSnap] = await Promise.all([getDocs(membersCol()), getDoc(metaDoc())]);
-        if (snap.empty && !metaSnap.exists()) {
-          for (let i = 0; i < INITIAL_MEMBERS.length; i++) {
-            await addDoc(membersCol(), {
-              name: INITIAL_MEMBERS[i],
-              order: i,
-              payments: new Array(12).fill(0),
-              createdAt: Date.now()
-            });
-          }
-          await setDoc(metaDoc(), {
-            title: state.title,
-            description: state.description
-          }, { merge: true });
-        }
-
-        // Écoute temps réel des membres
-        onSnapshot(membersCol(), (snapshot) => {
-          const list = [];
-          snapshot.forEach(d => {
-            const data = d.data();
-            list.push({
-              id: d.id,
-              name: data.name || 'Sans nom',
-              order: Number(data.order ?? 999),
-              createdAt: Number(data.createdAt ?? 0),
-              payments: Array.from({ length: 12 }, (_, idx) => Number(data.payments?.[idx]) || 0)
-            });
-          });
-          list.sort((a, b) => a.order - b.order || a.createdAt - b.createdAt || a.name.localeCompare(b.name));
-          state.members = list;
-          renderAll();
-        }, (err) => {
-          console.error('Erreur snapshot membres:', err);
-          setSyncStatus('error', 'Erreur synchronisation', 'Vérifiez la connexion');
-        });
-
-        // Écoute temps réel de l'historique
-        onSnapshot(historyCol(), (snapshot) => {
-          const list = [];
-          snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
-          list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-          state.history = list;
-          document.getElementById('navBadgeHistory').textContent = String(list.length);
-          renderHistory();
-          renderRecentActivity();
-        }, (err) => {
-          console.error('Erreur snapshot historique:', err);
-        });
-
-        // Écoute temps réel des paramètres
-        onSnapshot(metaDoc(), (d) => {
-          if (d.exists()) {
-            const data = d.data();
-            state.title = data.title || 'Cotisations 2027';
-            state.description = data.description || '';
-            document.getElementById('sidebarTitle').textContent = state.title;
-            document.getElementById('settingTitle').value = state.title;
-            document.getElementById('settingDesc').value = state.description;
-          }
-        }, (err) => console.error('Erreur snapshot settings:', err));
-
-        setSyncStatus('online', 'Synchronisé en temps réel', 'Base de données connectée');
       } catch (err) {
-        console.error('Erreur initFirebase:', err);
-        seedLocalMemory();
-        setSyncStatus('error', 'Mode local de secours', 'Synchro cloud indisponible');
+        console.warn('Hors ligne : affichage depuis le cache local', err);
+        setSyncStatus('error', 'Mode hors ligne', 'Affichage depuis le cache local');
       }
     }
 
-    function seedLocalMemory() {
-      state.members = INITIAL_MEMBERS.map((name, i) => ({
-        id: 'm_' + (i + 1),
-        name,
-        order: i,
-        payments: new Array(12).fill(0)
-      }));
-      document.getElementById('settingTitle').value = state.title;
-      document.getElementById('settingDesc').value = state.description;
-      renderAll();
+    // Envoyer une modification (ajout membre / cotisation / suppression)
+    async function envoyerAPI(payload, reload = true) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.ok && reload) {
+        await chargerDonnees();
+      }
+      return data;
     }
 
     // Actions CRUD
     async function createMember(name) {
       const clean = name.trim();
       if (!clean) return;
-      if (usingCloud && currentUser) {
-        try {
-          await addDoc(membersCol(), {
-            name: clean,
-            order: state.members.length,
-            payments: new Array(12).fill(0),
-            createdAt: Date.now()
-          });
+      try {
+        setSyncStatus('loading', 'Enregistrement...', `Ajout de ${clean}`);
+        const data = await envoyerAPI({ action: 'add_membre', nom: clean });
+        if (data.ok) {
           await logAction('Ajout membre', clean, '—', 0, 0);
           showToast(`${clean} ajouté avec succès.`);
-        } catch (e) {
-          console.error(e);
-          showToast('Erreur lors de l’ajout.', 'error');
+        } else {
+          showToast(data.error || 'Erreur lors de l’ajout.', 'error');
+          setSyncStatus('error', 'Erreur API', data.error || 'Ajout refusé');
         }
-      } else {
-        state.members.push({
-          id: 'm_' + Date.now(),
-          name: clean,
-          order: state.members.length,
-          payments: new Array(12).fill(0)
-        });
-        await logAction('Ajout membre', clean, '—', 0, 0);
-        renderAll();
-        showToast(`${clean} ajouté avec succès.`);
+      } catch (e) {
+        console.error(e);
+        showToast('Erreur réseau lors de l’ajout.', 'error');
+        setSyncStatus('error', 'Mode hors ligne', 'Impossible d’enregistrer');
       }
     }
 
@@ -956,9 +896,9 @@
     });
 
     window.openEditAmount = function(memberId, monthIndex) {
-      const member = state.members.find(m => m.id === memberId);
+      const member = state.members.find(m => String(m.id) === String(memberId));
       if (!member) return;
-      editingTarget = { memberId, monthIndex };
+      editingTarget = { memberId: member.id, monthIndex };
       document.getElementById('editAmountSubtitle').textContent = `${member.name} — ${MONTHS[monthIndex]} 2027`;
       const input = document.getElementById('inputEditAmount');
       input.value = member.payments[monthIndex] > 0 ? member.payments[monthIndex] : '';
@@ -974,22 +914,30 @@
     document.getElementById('editAmountForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const { memberId, monthIndex } = editingTarget;
-      const member = state.members.find(m => m.id === memberId);
+      const member = state.members.find(m => String(m.id) === String(memberId));
       if (!member || monthIndex === null) return;
 
       const oldVal = Number(member.payments[monthIndex]) || 0;
       const raw = parseFloat(document.getElementById('inputEditAmount').value);
       const newVal = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
-      const updated = [...member.payments];
-      updated[monthIndex] = newVal;
 
       window.closeModal('editAmountModal');
 
-      if (usingCloud && currentUser) {
-        try {
-          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', memberId), {
-            payments: updated
-          });
+      // Mise à jour optimiste pour la réactivité
+      member.payments[monthIndex] = newVal;
+      renderAll();
+
+      try {
+        setSyncStatus('loading', 'Enregistrement...', `${member.name} (${MONTHS[monthIndex]})`);
+        const numId = Number(member.id);
+        const data = await envoyerAPI({
+          action: 'save_cotisation',
+          membre_id: Number.isFinite(numId) ? numId : member.id,
+          annee: 2027,
+          mois: monthIndex + 1,
+          montant: newVal
+        });
+        if (data.ok) {
           if (oldVal !== newVal) {
             await logAction(
               newVal > 0 ? 'Cotisation' : 'Remise à zéro',
@@ -1000,48 +948,47 @@
             );
           }
           showToast(`${member.name} (${MONTHS[monthIndex]}) : ${formatFCFA(newVal)}`);
-        } catch (err) {
-          console.error(err);
-          showToast('Erreur de sauvegarde.', 'error');
+        } else {
+          member.payments[monthIndex] = oldVal;
+          renderAll();
+          showToast(data.error || 'Erreur de sauvegarde.', 'error');
         }
-      } else {
-        member.payments = updated;
-        if (oldVal !== newVal) {
-          await logAction(
-            newVal > 0 ? 'Cotisation' : 'Remise à zéro',
-            member.name,
-            `${MONTHS[monthIndex]} 2027`,
-            oldVal,
-            newVal
-          );
-        }
+      } catch (err) {
+        console.error(err);
+        member.payments[monthIndex] = oldVal;
         renderAll();
-        showToast(`${member.name} (${MONTHS[monthIndex]}) : ${formatFCFA(newVal)}`);
+        showToast('Erreur réseau lors de la sauvegarde.', 'error');
+        setSyncStatus('error', 'Mode hors ligne', 'Sauvegarde impossible');
       }
     });
 
     window.requestDeleteMember = function(memberId) {
-      const member = state.members.find(m => m.id === memberId);
+      const member = state.members.find(m => String(m.id) === String(memberId));
       if (!member) return;
       openConfirm(
         'Supprimer un membre',
         `Voulez-vous vraiment retirer « ${member.name} » et tous ses versements ?`,
         async () => {
-          if (usingCloud && currentUser) {
-            try {
-              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', memberId));
-              await logAction('Suppression membre', member.name, '—', member.payments.reduce((a, b) => a + b, 0), 0);
-              showToast(`${member.name} a été supprimé.`, 'info');
-            } catch (e) {
-              console.error(e);
-              showToast('Erreur lors de la suppression.', 'error');
-            }
-          } else {
+          try {
+            setSyncStatus('loading', 'Suppression...', member.name);
+            const numId = Number(member.id);
+            const targetId = Number.isFinite(numId) ? numId : member.id;
             const total = member.payments.reduce((a, b) => a + b, 0);
-            state.members = state.members.filter(m => m.id !== memberId);
-            await logAction('Suppression membre', member.name, '—', total, 0);
-            renderAll();
-            showToast(`${member.name} a été supprimé.`, 'info');
+            const data = await envoyerAPI({
+              action: 'delete_membre',
+              id: targetId,
+              membre_id: targetId
+            });
+            if (data.ok) {
+              await logAction('Suppression membre', member.name, '—', total, 0);
+              showToast(`${member.name} a été supprimé.`, 'info');
+            } else {
+              showToast(data.error || 'Erreur lors de la suppression.', 'error');
+            }
+          } catch (e) {
+            console.error(e);
+            showToast('Erreur réseau lors de la suppression.', 'error');
+            setSyncStatus('error', 'Mode hors ligne', 'Suppression impossible');
           }
         }
       );
@@ -1052,25 +999,32 @@
         'Réinitialiser les montants',
         'Remettre toutes les cotisations 2027 à 0 FCFA pour tous les membres ?',
         async () => {
-          const zeros = new Array(12).fill(0);
-          if (usingCloud && currentUser) {
-            try {
-              for (const m of state.members) {
-                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', m.id), {
-                  payments: zeros
-                });
-              }
-              await logAction('Réinitialisation', 'Tous les membres', 'Année 2027', 0, 0);
-              showToast('Tous les montants ont été remis à 0.', 'info');
-            } catch (e) {
-              console.error(e);
-              showToast('Erreur lors de la réinitialisation.', 'error');
+          try {
+            setSyncStatus('loading', 'Réinitialisation...', 'Mise à zéro en cours');
+            const tasks = [];
+            for (const m of state.members) {
+              const numId = Number(m.id);
+              const targetId = Number.isFinite(numId) ? numId : m.id;
+              m.payments.forEach((val, idx) => {
+                if (Number(val) > 0) {
+                  tasks.push(envoyerAPI({
+                    action: 'save_cotisation',
+                    membre_id: targetId,
+                    annee: 2027,
+                    mois: idx + 1,
+                    montant: 0
+                  }, false));
+                }
+              });
             }
-          } else {
-            state.members.forEach(m => m.payments = [...zeros]);
+            await Promise.all(tasks);
+            await chargerDonnees();
             await logAction('Réinitialisation', 'Tous les membres', 'Année 2027', 0, 0);
-            renderAll();
             showToast('Tous les montants ont été remis à 0.', 'info');
+          } catch (e) {
+            console.error(e);
+            showToast('Erreur lors de la réinitialisation.', 'error');
+            setSyncStatus('error', 'Mode hors ligne', 'Réinitialisation impossible');
           }
         }
       );
@@ -1083,12 +1037,10 @@
       state.title = title;
       state.description = description;
       document.getElementById('sidebarTitle').textContent = title;
-      if (usingCloud && currentUser) {
-        try {
-          await setDoc(metaDoc(), { title, description }, { merge: true });
-        } catch (err) {
-          console.error(err);
-        }
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ title, description }));
+      } catch (err) {
+        console.error(err);
       }
       showToast('Paramètres enregistrés.');
     });
@@ -1428,7 +1380,8 @@
     };
 
     // Lancement
-    initFirebase();
+    loadLocalMeta();
+    chargerDonnees();
   </script>
 </body>
 </html>
